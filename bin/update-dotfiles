@@ -77,9 +77,9 @@ DOTFILE_DIRS=(.config .claude)
 # Used for OMZ dirs like `custom/themes` and `custom/plugins` because they contain checked-in template files
 OMZ_CUSTOM_NESTED_DIRS=(themes)
 
-CLAUDE_MARKETPLACE_NAME='dotfiles'
-CLAUDE_MARKETPLACE_DIR='claude-marketplace'
-CLAUDE_PLUGINS=(konrad)
+AGENT_MARKETPLACE_NAME='dotfiles'
+AGENT_MARKETPLACE_DIR='agent-marketplace'
+AGENT_PLUGINS=(konrad)
 
 zparseopts -D -- \
   {h,-help}=FLAG_HELP \
@@ -176,29 +176,57 @@ ensure_plugin() {
   fi
 }
 
-ensure_claude_marketplace() {
+ensure_claude_plugins() {
   local plugins_dir="$HOME/.claude/plugins"
   local known_marketplaces="$plugins_dir/known_marketplaces.json"
   local installed_plugins="$plugins_dir/installed_plugins.json"
+  local marketplace_path="$INSTALL_PATH/$AGENT_MARKETPLACE_DIR"
 
   if ! command -v claude >/dev/null 2>&1; then
     log-status warn "Claude Code not found, skipping Claude Code plugins"
     return
   fi
 
-  if grep -qs "\"$CLAUDE_MARKETPLACE_NAME\"" "$known_marketplaces"; then
-    log-status unchanged "Claude Code marketplace already registered: $CLAUDE_MARKETPLACE_NAME"
+  if grep -qs "\"$marketplace_path\"" "$known_marketplaces"; then
+    log-status unchanged "Claude Code marketplace already registered: $AGENT_MARKETPLACE_NAME"
   else
-    run_step "register Claude Code marketplace $CLAUDE_MARKETPLACE_NAME" changed "Registered Claude Code marketplace $CLAUDE_MARKETPLACE_NAME" claude plugin marketplace add "$INSTALL_PATH/$CLAUDE_MARKETPLACE_DIR"
+    run_step "register Claude Code marketplace $AGENT_MARKETPLACE_NAME" changed "Registered Claude Code marketplace $AGENT_MARKETPLACE_NAME" claude plugin marketplace add "$marketplace_path"
   fi
 
-  for plugin in "${CLAUDE_PLUGINS[@]}"; do
-    local plugin_id="$plugin@$CLAUDE_MARKETPLACE_NAME"
+  for plugin in "${AGENT_PLUGINS[@]}"; do
+    local plugin_id="$plugin@$AGENT_MARKETPLACE_NAME"
 
     if grep -qs "\"$plugin_id\"" "$installed_plugins"; then
       log-status unchanged "Claude Code plugin already installed: $plugin_id"
     else
       run_step "install Claude Code plugin $plugin_id" changed "Installed Claude Code plugin $plugin_id" claude plugin install "$plugin_id" --scope user
+    fi
+  done
+}
+
+ensure_codex_plugins() {
+  local codex_home="${CODEX_HOME:-"$HOME/.codex"}"
+  local marketplace_path="$INSTALL_PATH/$AGENT_MARKETPLACE_DIR"
+
+  if ! command -v codex >/dev/null 2>&1; then
+    log-status warn "Codex not found, skipping Codex plugins"
+    return
+  fi
+
+  if grep -qs "source = \"$marketplace_path\"" "$codex_home/config.toml"; then
+    log-status unchanged "Codex marketplace already registered: $AGENT_MARKETPLACE_NAME"
+  else
+    run_step "register Codex marketplace $AGENT_MARKETPLACE_NAME" changed "Registered Codex marketplace $AGENT_MARKETPLACE_NAME" codex plugin marketplace add "$marketplace_path"
+  fi
+
+  for plugin in "${AGENT_PLUGINS[@]}"; do
+    local plugin_id="$plugin@$AGENT_MARKETPLACE_NAME"
+    local installed_versions=("$codex_home/plugins/cache/$AGENT_MARKETPLACE_NAME/$plugin"/*(/))
+
+    if (( ${#installed_versions} == 1 )) && diff -rq "$marketplace_path/plugins/$plugin" "$installed_versions[1]" >/dev/null 2>&1; then
+      log-status unchanged "Codex plugin up to date: $plugin_id"
+    else
+      run_step "install Codex plugin $plugin_id" changed "Installed Codex plugin $plugin_id" codex plugin add "$plugin_id"
     fi
   done
 }
@@ -314,8 +342,9 @@ for custom_file in "$INSTALL_PATH/$OMZ_CUSTOM_DIR"/*; do
   create_symlink "$custom_file" "$ZSH_CUSTOM/$custom_filename"
 done
 
-# Claude Code plugins, such as MCP servers
-ensure_claude_marketplace
+# Claude Code and Codex plugins, such as MCP servers
+ensure_claude_plugins
+ensure_codex_plugins
 
 # Git hooks (for automatic reconfiguration on pull)
 for hook_path in "$INSTALL_PATH/hooks"/*.sh; do

@@ -9,14 +9,16 @@
       "url": "https://devops.solvro.pl/mcp",
       "headers": {
         "Authorization": "Bearer ${SOLVRO_COOLIFY_API_KEY}"
-      }
+      },
+      "bearer_token_env_var": "SOLVRO_COOLIFY_API_KEY"
     },
     "matrix": {
       "type": "http",
       "url": "https://mcp.matrix.guzek.uk/mcp",
       "headers": {
         "Authorization": "Bearer ${MATRIX_MCP_BEARER_TOKEN}"
-      }
+      },
+      "bearer_token_env_var": "MATRIX_MCP_BEARER_TOKEN"
     }
   }
 }

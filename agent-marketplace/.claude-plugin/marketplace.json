@@ -5,7 +5,7 @@
     {
       "name": "konrad",
       "source": "./plugins/konrad",
-      "description": "Personal Claude Code config: MCP servers and more, managed in dotfiles"
+      "description": "Personal agent config: MCP servers and more, managed in dotfiles"
     }
   ]
 }

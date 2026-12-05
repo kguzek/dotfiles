@@ -8,7 +8,7 @@
     "dotfiles": {
       "source": {
         "source": "directory",
-        "path": "~/repos/personal/dotfiles/claude-marketplace"
+        "path": "~/repos/personal/dotfiles/agent-marketplace"
       }
     }
   },

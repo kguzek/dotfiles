@@ -1,0 +1,11 @@
+{
+  "name": "dotfiles",
+  "plugins": [
+    {
+      "name": "konrad",
+      "source": { "source": "local", "path": "./plugins/konrad" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "Developer Tools"
+    }
+  ]
+}
