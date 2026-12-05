@@ -70,12 +70,16 @@ PLUGIN_REPOS=(
 DOTFILES=(.zshrc .zprofile .zshenv .vimrc .vim .agents .pi)
 
 # Each directory listed below will create a symlink to each of its children
-DOTFILE_DIRS=(.config)
+DOTFILE_DIRS=(.config .claude)
 
 # This is an array of directories which should not be symlinked directly in $OMZ_CUSTOM_DIR,
 # but rather each of their children should be symlinked individually
 # Used for OMZ dirs like `custom/themes` and `custom/plugins` because they contain checked-in template files
 OMZ_CUSTOM_NESTED_DIRS=(themes)
+
+CLAUDE_MARKETPLACE_NAME='dotfiles'
+CLAUDE_MARKETPLACE_DIR='claude-marketplace'
+CLAUDE_PLUGINS=(konrad)
 
 zparseopts -D -- \
   {h,-help}=FLAG_HELP \
@@ -170,6 +174,33 @@ ensure_plugin() {
   else
     run_step "clone plugin $repo_name" changed "Added plugin $repo_name" git clone "$repo_url" "$destination"
   fi
+}
+
+ensure_claude_marketplace() {
+  local plugins_dir="$HOME/.claude/plugins"
+  local known_marketplaces="$plugins_dir/known_marketplaces.json"
+  local installed_plugins="$plugins_dir/installed_plugins.json"
+
+  if ! command -v claude >/dev/null 2>&1; then
+    log-status warn "Claude Code not found, skipping Claude Code plugins"
+    return
+  fi
+
+  if grep -qs "\"$CLAUDE_MARKETPLACE_NAME\"" "$known_marketplaces"; then
+    log-status unchanged "Claude Code marketplace already registered: $CLAUDE_MARKETPLACE_NAME"
+  else
+    run_step "register Claude Code marketplace $CLAUDE_MARKETPLACE_NAME" changed "Registered Claude Code marketplace $CLAUDE_MARKETPLACE_NAME" claude plugin marketplace add "$INSTALL_PATH/$CLAUDE_MARKETPLACE_DIR"
+  fi
+
+  for plugin in "${CLAUDE_PLUGINS[@]}"; do
+    local plugin_id="$plugin@$CLAUDE_MARKETPLACE_NAME"
+
+    if grep -qs "\"$plugin_id\"" "$installed_plugins"; then
+      log-status unchanged "Claude Code plugin already installed: $plugin_id"
+    else
+      run_step "install Claude Code plugin $plugin_id" changed "Installed Claude Code plugin $plugin_id" claude plugin install "$plugin_id" --scope user
+    fi
+  done
 }
 
 create_symlink() {
@@ -282,6 +313,9 @@ for custom_file in "$INSTALL_PATH/$OMZ_CUSTOM_DIR"/*; do
   # Allow configuration of a different OMZ custom path via ZSH_CUSTOM
   create_symlink "$custom_file" "$ZSH_CUSTOM/$custom_filename"
 done
+
+# Claude Code plugins, such as MCP servers
+ensure_claude_marketplace
 
 # Git hooks (for automatic reconfiguration on pull)
 for hook_path in "$INSTALL_PATH/hooks"/*.sh; do

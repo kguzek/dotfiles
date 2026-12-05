@@ -1,0 +1,11 @@
+{
+  "name": "dotfiles",
+  "owner": { "name": "Konrad Guzek" },
+  "plugins": [
+    {
+      "name": "konrad",
+      "source": "./plugins/konrad",
+      "description": "Personal Claude Code config: MCP servers and more, managed in dotfiles"
+    }
+  ]
+}

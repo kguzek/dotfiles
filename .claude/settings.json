@@ -1,0 +1,22 @@
+{
+  "includeCoAuthoredBy": false,
+  "model": "opus[1m]",
+  "enabledPlugins": {
+    "konrad@dotfiles": true
+  },
+  "extraKnownMarketplaces": {
+    "dotfiles": {
+      "source": {
+        "source": "directory",
+        "path": "~/repos/personal/dotfiles/claude-marketplace"
+      }
+    }
+  },
+  "modelSettings": {
+    "claude-opus-5-5": {
+      "effortLevel": "medium"
+    }
+  },
+  "theme": "auto",
+  "switchModelsOnFlag": true
+}
