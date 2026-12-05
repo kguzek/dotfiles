@@ -35,6 +35,15 @@
           "x-api-key": "{env:DOCO_CD_KEY}",
         },
       },
+      "matrix": {
+        "type": "remote",
+        "url": "https://mcp.matrix.guzek.uk/mcp",
+        "disabled": false,
+        "oauth": false,
+        "headers": {
+          "Authorization": "Bearer {env:MATRIX_MCP_BEARER_TOKEN}",
+        },
+      },
     },
   },
   "plugin": ["@slkiser/opencode-quota@latest", "@upstash/context7-opencode"],
