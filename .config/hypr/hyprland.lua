@@ -260,7 +260,7 @@ hl.config({
 		kb_layout = "pl,gb",
 		kb_variant = ",pl",
 		kb_model = "",
-		kb_options = "grp:win_space_toggle,caps:escape",
+		kb_options = "grp:win_space_toggle",
 		kb_rules = "",
 
 		follow_mouse = 2,
