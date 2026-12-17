@@ -19,6 +19,10 @@
         "Authorization": "Bearer ${MATRIX_MCP_BEARER_TOKEN}"
       },
       "bearer_token_env_var": "MATRIX_MCP_BEARER_TOKEN"
+    },
+    "alergeek": {
+      "type": "http",
+      "url": "https://konrad.mcps.alergeek.me/mcp"
     }
   }
 }

@@ -44,6 +44,11 @@
           "Authorization": "Bearer {env:MATRIX_MCP_BEARER_TOKEN}",
         },
       },
+      "alergeek": {
+        "type": "remote",
+        "url": "https://konrad.mcps.alergeek.me/mcp",
+        "disabled": false,
+      },
     },
   },
   "plugin": ["@slkiser/opencode-quota@latest", "@upstash/context7-opencode"],
