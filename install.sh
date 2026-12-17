@@ -13,8 +13,8 @@ if ! command -v zsh >/dev/null 2>&1; then
 	exit 1
 fi
 
-REPOS_DIR="$HOME/repos"
-SCRIPTS_DIR="$REPOS_DIR/scripts"
+REPOS_DIR="$(dirname "$(cd "$(dirname "$0")" && pwd -P)")"
+SCRIPTS_DIR="${REPOS_DIR%/}/scripts"
 GIT_SERVER_HOST='git.guzek.uk'
 
 if [ ! -d "$SCRIPTS_DIR" ]; then

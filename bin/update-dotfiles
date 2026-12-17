@@ -6,7 +6,7 @@ exit_code=0
 export UPDATING_DOTFILES=true
 SCRIPT_PATH="${(%):-%x}"
 SCRIPT_DIR="${SCRIPT_PATH:A:h:h}"
-SCRIPTS_REPO_PATH="${SCRIPT_DIR:h}/scripts"
+SCRIPTS_REPO_PATH="${${SCRIPT_DIR:h}%/}/scripts"
 GIT_SERVER_HOST='git.guzek.uk'
 
 typeset -U path
@@ -19,7 +19,6 @@ for required_command in log-status time-script; do
   echo "[x] Missing required command: $required_command" >&2
   echo "[x] Install the scripts repo and ensure $SCRIPTS_REPO_PATH/common is on PATH:" >&2
   echo >&2
-  echo 'mkdir -p ~/repos' >&2
   echo "git clone https://$GIT_SERVER_HOST/kguzek/scripts.git $SCRIPTS_REPO_PATH" >&2
   exit 1
 done

@@ -9,7 +9,7 @@ _add_to_path() {
 }
 
 DOTFILES_PATH="${$(readlink "$HOME/.zshrc"):h}"
-LOCAL_SCRIPTS_PATH="${DOTFILES_PATH:h}/scripts"
+LOCAL_SCRIPTS_PATH="${${DOTFILES_PATH:h}%/}/scripts"
 
 MISE_SHIMS_PATH="${MISE_DATA_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/mise}/shims"
 if [ -d "$MISE_SHIMS_PATH" ]; then
