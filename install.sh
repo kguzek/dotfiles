@@ -4,23 +4,30 @@ set -e
 
 export GIT_TERMINAL_PROMPT=0
 
-if ! command -v zsh >/dev/null 2>&1; then
-	echo 'Please install zsh before running this script. Try one of the following commands, depending on your system:' >&2
-	echo '# Arch Linux, Omarchy, Manjaro or similar' >&2
-	echo 'sudo pacman -S zsh' >&2
-	echo '# Debian, Ubuntu, Raspberry Pi OS or similar' >&2
-	echo 'sudo apt update && sudo apt install zsh' >&2
-	echo '# Fedora, CentOS, RHEL or similar' >&2
-	echo 'sudo dnf install zsh' >&2
-	exit 1
+missing=''
+for cmd in git curl zsh; do
+  command -v "$cmd" >/dev/null 2>&1 || missing="$missing $cmd"
+done
+
+if [ -n "$missing" ]; then
+  echo "Missing required commands:$missing" >&2
+  echo 'Please install them before running this script. Try one of the following commands, depending on your system:' >&2
+  echo '# Arch Linux, Omarchy, Manjaro or similar' >&2
+  echo "sudo pacman -S$missing" >&2
+  echo '# Debian, Ubuntu, Raspberry Pi OS or similar' >&2
+  echo "sudo apt update && sudo apt install$missing" >&2
+  echo '# Fedora, CentOS, RHEL or similar' >&2
+  echo "sudo dnf install$missing" >&2
+  exit 1
 fi
 
-REPOS_DIR="$(dirname "$(cd "$(dirname "$0")" && pwd -P)")"
-SCRIPTS_DIR="${REPOS_DIR%/}/scripts"
+DOTFILES_DIR="$(cd "$(dirname "$0")" && pwd -P)"
+PARENT_DIR="$(dirname "$DOTFILES_DIR")"
+SCRIPTS_DIR="${PARENT_DIR%/}/scripts"
 GIT_SERVER_HOST='git.guzek.uk'
 
 if [ ! -d "$SCRIPTS_DIR" ]; then
-  mkdir -p "$REPOS_DIR"
+  mkdir -p "$PARENT_DIR"
   git clone "https://$GIT_SERVER_HOST/kguzek/scripts.git" "$SCRIPTS_DIR"
 fi
 
@@ -57,8 +64,9 @@ set_default_shell() {
   return 1
 }
 
-if ! set_default_shell; then
-  exit 1
-fi
+shell_status=0
+set_default_shell || shell_status=1
 
-echo 'Installation complete. Please log out and log back in if your default shell was changed, then run ./bin/update-dotfiles'
+"$DOTFILES_DIR/bin/update-dotfiles"
+
+exit "$shell_status"
