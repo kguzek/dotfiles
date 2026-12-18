@@ -69,7 +69,7 @@ PLUGIN_REPOS=(
 DOTFILES=(.zshrc .zprofile .zshenv .vimrc .vim .agents .pi)
 
 # Each directory listed below will create a symlink to each of its children
-DOTFILE_DIRS=(.config .claude)
+DOTFILE_DIRS=(.config .claude .gemini)
 
 # This is an array of directories which should not be symlinked directly in $OMZ_CUSTOM_DIR,
 # but rather each of their children should be symlinked individually
