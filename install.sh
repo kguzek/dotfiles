@@ -38,8 +38,29 @@ if [ ! -d "$OMZ_DIR" ]; then
   ZSH="$OMZ_DIR" sh -c "$omz_installer" "" --unattended --keep-zshrc
 fi
 
+is_interactive() {
+  [ -t 0 ] && [ -t 1 ] && [ -z "${CI:-}" ] && [ -z "${NONINTERACTIVE:-}" ]
+}
+
+get_login_shell() {
+  user="$1"
+  shell_path=''
+  if command -v getent >/dev/null 2>&1; then
+    shell_path="$(getent passwd "$user" 2>/dev/null | cut -d: -f7)"
+  fi
+  if [ -z "$shell_path" ] && command -v dscl >/dev/null 2>&1; then
+    shell_path="$(dscl . -read "/Users/$user" UserShell 2>/dev/null | awk '{print $2}')"
+  fi
+  if [ -z "$shell_path" ] && [ -r /etc/passwd ]; then
+    shell_path="$(awk -F: -v u="$user" '$1 == u {print $7; exit}' /etc/passwd)"
+  fi
+  printf '%s\n' "${shell_path:-${SHELL:-}}"
+}
+
 set_default_shell() {
-  if [ "$(basename -- "${SHELL:-}")" = 'zsh' ]; then
+  user="$(id -un)"
+  current_shell="$(get_login_shell "$user")"
+  if [ "$(basename -- "${current_shell:-${SHELL:-}}")" = 'zsh' ]; then
     return 0
   fi
 
@@ -52,14 +73,19 @@ set_default_shell() {
     return 1
   fi
 
-  user="$(id -un)"
   if [ "$(id -u)" -eq 0 ]; then
     chsh -s "$zsh_path" "$user" && return 0
+  elif sudo -n chsh -s "$zsh_path" "$user" >/dev/null 2>&1; then
+    return 0
+  elif is_interactive; then
+    chsh -s "$zsh_path" && return 0
   else
-    sudo -n chsh -s "$zsh_path" "$user" && return 0
+    echo "Skipping default shell change in non-interactive mode. To set it manually, run:" >&2
+    echo "chsh -s $zsh_path" >&2
+    return 0
   fi
 
-  echo 'Could not change your default shell without a password prompt. Please run:' >&2
+  echo 'Could not change your default shell. Please run:' >&2
   echo "chsh -s $zsh_path" >&2
   return 1
 }

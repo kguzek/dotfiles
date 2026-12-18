@@ -24,7 +24,7 @@ for required_command in log-status time-script; do
 done
 
 if [ "${SHELL:t}" != "zsh" ]; then
-  log-status warn "Detected non-zsh default shell: $SHELL"
+  log-status warn "Detected non-zsh default shell: ${SHELL:-(unset)}"
   log-status warn "If you have already updated your default shell to zsh, you might need to log out and log back in. Otherwise, consult chsh(1)." >&2
 fi
 
