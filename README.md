@@ -24,3 +24,17 @@ Additionally, if the `update-dotfiles` script is invoked with the `ZSH_CUSTOM` v
 The script is safe to run several times as it will skip configuration it has already detected. In fact, it is recommended to periodically re-run it, as it updates plugins and adds symlinks to files added since the last time running the file. By default, the `post-write` hook (which runs after executing a rebase, such as when using `git pull --rebase`) runs `update-dotfiles` meaning that it's sufficient to pull this repository in order to update the dotfile configuration.
 
 You can run `./bin/update-dotfiles --help` (or `-h`) to view all available options.
+
+## MCP configuration
+
+[`mcp.json`](./mcp.json) is the single source of truth for the MCP servers shared between Claude Code, Codex, OpenCode and Antigravity (`agy`). [`bin/sync-mcp`](./bin/sync-mcp) renders it into:
+
+| Tool | Output |
+| ---- | ------ |
+| Claude Code and Codex | `agent-marketplace/plugins/konrad/.mcp.json`, committed with `${ENV}` placeholders |
+| OpenCode | the `// BEGIN GENERATED MCP` … `// END GENERATED MCP` section of `opencode.jsonc`, committed with `{env:ENV}` placeholders |
+| Antigravity | `~/.gemini/config/mcp_config.json`, local only, mode `0600`, secrets expanded from the environment |
+
+`bin/update-dotfiles` runs `bin/sync-mcp --repo --local` on every update, so a change to `mcp.json` propagates to all four tools. Servers whose environment variables are not set are skipped with a warning in the Antigravity config only; the committed outputs always contain placeholders, and Antigravity servers which `mcp.json` does not manage are preserved. `bin/sync-mcp --check` reports drift instead of writing.
+
+`~/.gemini/config` mixes tracked configuration with Antigravity's runtime state, so `bin/update-dotfiles` no longer symlinks the whole directory: an existing symlink there is migrated into a real directory (keeping the old one as `config.bak.<timestamp>`) and the tracked files are linked individually, like `.claude/`. `mcp_config.json` is generated locally and never linked.

@@ -69,7 +69,8 @@ PLUGIN_REPOS=(
 DOTFILES=(.zshrc .zprofile .zshenv .vimrc .vim .agents .pi)
 
 # Each directory listed below will create a symlink to each of its children
-DOTFILE_DIRS=(.config .claude .gemini)
+DOTFILE_DIRS=(.config .claude)
+GEMINI_CONFIG_DIR='.gemini/config'
 
 # This is an array of directories which should not be symlinked directly in $OMZ_CUSTOM_DIR,
 # but rather each of their children should be symlinked individually
@@ -195,10 +196,23 @@ ensure_claude_plugins() {
   for plugin in "${AGENT_PLUGINS[@]}"; do
     local plugin_id="$plugin@$AGENT_MARKETPLACE_NAME"
 
-    if grep -qs "\"$plugin_id\"" "$installed_plugins"; then
-      log-status unchanged "Claude Code plugin already installed: $plugin_id"
-    else
+    if ! grep -qs "\"$plugin_id\"" "$installed_plugins"; then
       run_step "install Claude Code plugin $plugin_id" changed "Installed Claude Code plugin $plugin_id" claude plugin install "$plugin_id" --scope user
+      continue
+    fi
+
+    local cached_plugin mcp_changed=true
+    for cached_plugin in "$plugins_dir/cache/$AGENT_MARKETPLACE_NAME/$plugin"/*(/); do
+      if diff -q "$marketplace_path/plugins/$plugin/.mcp.json" "$cached_plugin/.mcp.json" >/dev/null 2>&1; then
+        mcp_changed=false
+        break
+      fi
+    done
+
+    if $mcp_changed; then
+      run_step "update Claude Code plugin $plugin_id" changed "Updated Claude Code plugin $plugin_id" claude plugin update "$plugin_id"
+    else
+      log-status unchanged "Claude Code plugin already installed: $plugin_id"
     fi
   done
 }
@@ -227,6 +241,51 @@ ensure_codex_plugins() {
     else
       run_step "install Codex plugin $plugin_id" changed "Installed Codex plugin $plugin_id" codex plugin add "$plugin_id"
     fi
+  done
+}
+
+migrate_gemini_config() {
+  local config_path="$HOME/$GEMINI_CONFIG_DIR"
+  local repo_path="$SCRIPT_DIR/$GEMINI_CONFIG_DIR"
+
+  if [[ ! -L "$config_path" ]]; then
+    return 0
+  fi
+
+  if [[ "$(readlink "$config_path")" != "$repo_path" ]]; then
+    log-status warn "Not migrating $config_path: it does not point at $repo_path"
+    return 0
+  fi
+
+  run_step "migrate $config_path out of the repository" changed "Migrated $config_path into a real directory" _migrate_gemini_config "$repo_path" "$config_path"
+}
+
+_migrate_gemini_config() {
+  local repo_path="$1"
+  local config_path="$2"
+
+  mv "$config_path" "$config_path.bak.$(date +%s)"
+  mkdir -p "$config_path"
+
+  local item name
+  for item in "$repo_path"/*(DN); do
+    name="${item:t}"
+
+    if [[ "$name" == "mcp_config.json" ]]; then
+      mv "$item" "$config_path/$name"
+      continue
+    fi
+
+    if git -C "$repo_path" ls-files --error-unmatch "$name" >/dev/null 2>&1; then
+      continue
+    fi
+
+    if ! git -C "$repo_path" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+      log-status warn "Cannot check whether $item is tracked, leaving it in place"
+      continue
+    fi
+
+    mv "$item" "$config_path/$name"
   done
 }
 
@@ -327,6 +386,14 @@ for dotfile_dir in "${DOTFILE_DIRS[@]}"; do
   create_symlinks "${targets[@]}"
 done
 
+migrate_gemini_config
+for config_file in "$SCRIPT_DIR/$GEMINI_CONFIG_DIR"/**/*(DN); do
+  [[ -d "$config_file" && ! -L "$config_file" ]] && continue
+  [[ "${config_file:t}" == "mcp_config.json" ]] && continue
+  local relative_path="${config_file#"$SCRIPT_DIR/$GEMINI_CONFIG_DIR/"}"
+  create_symlink "$config_file" "$HOME/$GEMINI_CONFIG_DIR/$relative_path"
+done
+
 # Additional zsh configuration files, such as global aliases
 for custom_file in "$INSTALL_PATH/$OMZ_CUSTOM_DIR"/*; do
   custom_filename="${custom_file:t}"
@@ -340,6 +407,8 @@ for custom_file in "$INSTALL_PATH/$OMZ_CUSTOM_DIR"/*; do
   # Allow configuration of a different OMZ custom path via ZSH_CUSTOM
   create_symlink "$custom_file" "$ZSH_CUSTOM/$custom_filename"
 done
+
+run_step "generate MCP configuration" changed "" "$INSTALL_PATH/bin/sync-mcp" --repo --local
 
 # Claude Code and Codex plugins, such as MCP servers
 ensure_claude_plugins

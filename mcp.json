@@ -1,0 +1,43 @@
+{
+  "servers": {
+    "Neon": {
+      "url": "https://mcp.neon.tech/mcp",
+      "targets": ["claude", "codex", "antigravity"]
+    },
+    "linear": {
+      "url": "https://mcp.linear.app/mcp",
+      "targets": ["opencode", "antigravity"]
+    },
+    "firmowid": {
+      "url": "https://firmowid.pl/mcp",
+      "targets": ["opencode", "antigravity"]
+    },
+    "planer": {
+      "url": "https://planer.solvro.pl/api/mcp",
+      "targets": ["opencode"],
+      "opencode": { "disabled": true }
+    },
+    "coolify": {
+      "url": "https://devops.solvro.pl/mcp",
+      "auth": { "type": "bearer", "env": "SOLVRO_COOLIFY_API_KEY" },
+      "targets": ["claude", "codex", "opencode", "antigravity"],
+      "opencode": { "disabled": true, "oauth": false }
+    },
+    "doco-cd": {
+      "url": "https://mcp.cd.guzek.uk/mcp",
+      "auth": { "type": "header", "name": "x-api-key", "env": "DOCO_CD_KEY" },
+      "targets": ["opencode", "antigravity"],
+      "opencode": { "oauth": false }
+    },
+    "matrix": {
+      "url": "https://mcp.matrix.guzek.uk/mcp",
+      "auth": { "type": "bearer", "env": "MATRIX_MCP_BEARER_TOKEN" },
+      "targets": ["claude", "codex", "opencode", "antigravity"],
+      "opencode": { "oauth": false }
+    },
+    "alergeek": {
+      "url": "https://konrad.mcps.alergeek.me/mcp",
+      "targets": ["claude", "codex", "opencode", "antigravity"]
+    }
+  }
+}
