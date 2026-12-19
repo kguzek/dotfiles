@@ -8,15 +8,24 @@
   "sidebar": {
     "show": true,
     "sessionTokens": false,
+    "hidden": [
+      "opencode-go"
+    ],
   },
   "statusLine": {
     "show": true,
     "withSidebar": true,
     "home": true,
+    "hidden": [
+      "opencode-go"
+    ],
   },
   "toast": {
     "show": false,
     "sessionTokens": false,
+    "hidden": [
+      "opencode-go"
+    ],
   },
   "words": {
     "percent": "used",
@@ -25,5 +34,10 @@
   },
   "providers": {
     "off": ["copilot"],
+  },
+  "collapsed": {
+    "hidden": [
+      "opencode-go"
+    ]
   },
 }
