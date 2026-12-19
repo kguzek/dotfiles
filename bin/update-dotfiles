@@ -59,10 +59,10 @@ ZSH_CUSTOM="${ZSH_CUSTOM:-"$HOME/$OMZ_CUSTOM_DIR"}"
 
 # Plugins to clone/update into $ZSH_CUSTOM/plugins
 PLUGIN_REPOS=(
-  "$GIT_SERVER_HOST/kguzek/zsh-worktrunk"
-  "$GIT_SERVER_HOST/kguzek/zsh-bluetoothctl"
-  'github.com/zsh-users/zsh-autosuggestions'
-  'github.com/zsh-users/zsh-syntax-highlighting'
+  'git@ssh-git.guzek.uk:kguzek/zsh-worktrunk.git'
+  'git@ssh-git.guzek.uk:kguzek/zsh-bluetoothctl.git'
+  'https://github.com/zsh-users/zsh-autosuggestions.git'
+  'https://github.com/zsh-users/zsh-syntax-highlighting.git'
 )
 
 # List of files and directories to symlink
@@ -111,6 +111,12 @@ is_skip_self_update() {
 }
 
 run_step() {
+  local capture=false
+  if [[ "$1" == "--quiet" ]]; then
+    capture=true
+    shift
+  fi
+
   local action="$1"
   local level="$2"
   local success_message="$3"
@@ -121,7 +127,14 @@ run_step() {
     return 0
   fi
 
-  if "$@"; then
+  local output rc=0
+  if $capture; then
+    output="$("$@" 2>&1)" || rc=$?
+  else
+    "$@" || rc=$?
+  fi
+
+  if (( rc == 0 )); then
     if [ -n "$success_message" ]; then
       log-status "$level" "$success_message"
     fi
@@ -129,7 +142,10 @@ run_step() {
   fi
 
   log-status failed "Failed to $action"
-  return 1
+  if [ -n "$output" ]; then
+    print -r -- "$output" >&2
+  fi
+  return $rc
 }
 
 update_git_repo() {
@@ -167,7 +183,7 @@ ensure_plugin() {
   local repo="$1"
   local repo_name=$(basename "$repo" .git)
   local destination="$ZSH_CUSTOM/plugins/$repo_name"
-  local repo_url="https://$1.git"
+  local repo_url="$1"
 
   if [[ -d "$destination/.git" ]]; then
     update_git_repo "$destination"
@@ -190,14 +206,14 @@ ensure_claude_plugins() {
   if grep -qs "\"$marketplace_path\"" "$known_marketplaces"; then
     log-status unchanged "Claude Code marketplace already registered: $AGENT_MARKETPLACE_NAME"
   else
-    run_step "register Claude Code marketplace $AGENT_MARKETPLACE_NAME" changed "Registered Claude Code marketplace $AGENT_MARKETPLACE_NAME" claude plugin marketplace add "$marketplace_path"
+    run_step --quiet "register Claude Code marketplace $AGENT_MARKETPLACE_NAME" changed "Registered Claude Code marketplace $AGENT_MARKETPLACE_NAME" claude plugin marketplace add "$marketplace_path"
   fi
 
   for plugin in "${AGENT_PLUGINS[@]}"; do
     local plugin_id="$plugin@$AGENT_MARKETPLACE_NAME"
 
     if ! grep -qs "\"$plugin_id\"" "$installed_plugins"; then
-      run_step "install Claude Code plugin $plugin_id" changed "Installed Claude Code plugin $plugin_id" claude plugin install "$plugin_id" --scope user
+      run_step --quiet "install Claude Code plugin $plugin_id" changed "Installed Claude Code plugin $plugin_id" claude plugin install "$plugin_id" --scope user
       continue
     fi
 
@@ -210,7 +226,7 @@ ensure_claude_plugins() {
     done
 
     if $mcp_changed; then
-      run_step "update Claude Code plugin $plugin_id" changed "Updated Claude Code plugin $plugin_id" claude plugin update "$plugin_id"
+      run_step --quiet "update Claude Code plugin $plugin_id" changed "Updated Claude Code plugin $plugin_id" claude plugin update "$plugin_id"
     else
       log-status unchanged "Claude Code plugin already installed: $plugin_id"
     fi
@@ -229,7 +245,7 @@ ensure_codex_plugins() {
   if grep -qs "source = \"$marketplace_path\"" "$codex_home/config.toml"; then
     log-status unchanged "Codex marketplace already registered: $AGENT_MARKETPLACE_NAME"
   else
-    run_step "register Codex marketplace $AGENT_MARKETPLACE_NAME" changed "Registered Codex marketplace $AGENT_MARKETPLACE_NAME" codex plugin marketplace add "$marketplace_path"
+    run_step --quiet "register Codex marketplace $AGENT_MARKETPLACE_NAME" changed "Registered Codex marketplace $AGENT_MARKETPLACE_NAME" codex plugin marketplace add "$marketplace_path"
   fi
 
   for plugin in "${AGENT_PLUGINS[@]}"; do
@@ -239,7 +255,7 @@ ensure_codex_plugins() {
     if (( ${#installed_versions} == 1 )) && diff -rq "$marketplace_path/plugins/$plugin" "$installed_versions[1]" >/dev/null 2>&1; then
       log-status unchanged "Codex plugin up to date: $plugin_id"
     else
-      run_step "install Codex plugin $plugin_id" changed "Installed Codex plugin $plugin_id" codex plugin add "$plugin_id"
+      run_step --quiet "install Codex plugin $plugin_id" changed "Installed Codex plugin $plugin_id" codex plugin add "$plugin_id"
     fi
   done
 }
@@ -408,7 +424,13 @@ for custom_file in "$INSTALL_PATH/$OMZ_CUSTOM_DIR"/*; do
   create_symlink "$custom_file" "$ZSH_CUSTOM/$custom_filename"
 done
 
-run_step "generate MCP configuration" changed "" "$INSTALL_PATH/bin/sync-mcp" --repo --local
+if is_dry_run; then
+  if ! "$INSTALL_PATH/bin/sync-mcp" --repo --local --check >/dev/null 2>&1; then
+    log-status changed "Would generate MCP configuration"
+  fi
+else
+  run_step "generate MCP configuration" changed "" "$INSTALL_PATH/bin/sync-mcp" --repo --local
+fi
 
 # Claude Code and Codex plugins, such as MCP servers
 ensure_claude_plugins
