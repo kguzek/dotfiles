@@ -24,11 +24,12 @@ fi
 DOTFILES_DIR="$(cd "$(dirname "$0")" && pwd -P)"
 PARENT_DIR="$(dirname "$DOTFILES_DIR")"
 SCRIPTS_DIR="${PARENT_DIR%/}/scripts"
-GIT_SERVER_HOST='git.guzek.uk'
+DOTFILES_REMOTE="$(git -C "$DOTFILES_DIR" remote get-url origin)"
+GIT_REPO_BASE="${DOTFILES_REMOTE%/*}"
 
 if [ ! -d "$SCRIPTS_DIR" ]; then
   mkdir -p "$PARENT_DIR"
-  git clone "https://$GIT_SERVER_HOST/kguzek/scripts.git" "$SCRIPTS_DIR"
+  git clone "$GIT_REPO_BASE/scripts.git" "$SCRIPTS_DIR"
 fi
 
 OMZ_DIR="${ZSH:-$HOME/.oh-my-zsh}"
