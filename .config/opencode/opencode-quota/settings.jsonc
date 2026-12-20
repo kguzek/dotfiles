@@ -19,6 +19,9 @@
     "hidden": [
       "opencode-go"
     ],
+    "window": {
+      "*": "five_hour"
+    },
   },
   "toast": {
     "show": false,
@@ -38,6 +41,9 @@
   "collapsed": {
     "hidden": [
       "opencode-go"
-    ]
+    ],
+    "window": {
+      "*": "week"
+    }
   },
 }
