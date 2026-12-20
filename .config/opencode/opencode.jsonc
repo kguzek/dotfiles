@@ -180,4 +180,5 @@
     "copilot": {},
     "opencode-go": {},
   },
+  "plugins": ["opencode-schedule"],
 }
