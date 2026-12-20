@@ -47,7 +47,7 @@
       },
       "alergeek": {
         "type": "remote",
-        "url": "https://konrad.mcps.alergeek.me/mcp",
+        "url": "https://mcp.alergeek.cloud/mcp",
         "disabled": false,
       },
       // END GENERATED MCP

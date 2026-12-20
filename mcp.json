@@ -36,7 +36,7 @@
       "opencode": { "oauth": false }
     },
     "alergeek": {
-      "url": "https://konrad.mcps.alergeek.me/mcp",
+      "url": "https://mcp.alergeek.cloud/mcp",
       "targets": ["claude", "codex", "opencode", "antigravity"]
     }
   }
