@@ -1,3 +1,16 @@
+## Secrets
+
+Never print secret values: tool output is stored in the session transcript and
+sent to the model provider. Config and env files often hold them inline
+(`~/.zshenv.local`, `~/.config/opencode/service.json`, `.env`, decrypted SOPS).
+
+- Search them with `grep -l` or `grep -c`, or list only the keys or variable
+  names (`jq 'keys'`, `sed -nE 's/^(export )?([A-Z_]+)=.*/\2/p'`). Don't print
+  matching lines and mask them afterwards: the pattern will miss a format.
+- Pass a secret between commands on stdin, not in arguments or through a
+  temporary file, and compare secrets by hash.
+- If one is printed anyway, say so and offer to rotate it.
+
 <!-- context7 -->
 Use Context7 MCP to fetch current documentation whenever the user asks about a library, framework, SDK, API, CLI tool, or cloud service — even well-known ones like React, Next.js, Prisma, Express, Tailwind, Django, or Spring Boot. This includes API syntax, configuration, version migration, library-specific debugging, setup instructions, and CLI tool usage. Use even when you think you know the answer — your training data may not reflect recent changes. Prefer this over web search for library docs.
 
