@@ -25,7 +25,10 @@ for (const m of fresh) {
 }
 if (dryRun) return { result: routes.map((r) => [r.m.body, r.target || null]) };
 for (const { m, target } of routes) {
-  if (!target) continue;
+  if (!target) {
+    await tools["matrix-agent"].send_message({ room, reply_to: m.message_id, text: "🤖 Nie wiem, do której sesji to przekazać. Mogła zmienić nazwę albo działa poza tym Makiem." });
+    continue;
+  }
   const text = "Konrad wrote to you on Matrix (load the matrix-remote skill and answer there):\n\n" + (m.body || "(attachment)");
   try { await tools.opencode.session.prompt({ sessionID: target, text, queue: true }); }
   catch (e) { await tools["matrix-agent"].send_message({ room, reply_to: m.message_id, text: "🤖 Nie udało się przekazać tej wiadomości do sesji " + target + "." }); }

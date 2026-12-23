@@ -13,8 +13,11 @@ Use the `matrix-agent` MCP (`send_message`, `read_messages`,
 - Every agent with the token shares the chat. Start each message with
   `🤖 [<session title>]`, the exact title of this OpenCode session:
   `(await tools.opencode.session.read({ sessionID, limit: 1 })).session.title`.
-  Replies are matched by it. Never show a session ID. If the title says nothing
-  about the work, rename the session first (`tools.opencode.session.rename`).
+  Replies are matched by it. Never show a session ID.
+- Before the first message, check that the title says what the session actually
+  does. If not, rename it to something short and specific
+  (`tools.opencode.session.rename`). Later, rename only when the topic clearly
+  changes: replies to messages sent under the old title no longer arrive.
 
 - Keep it short, in Polish, readable on a phone: what happened, then what you
   need. Never send secrets, and no customer or company data beyond what the
