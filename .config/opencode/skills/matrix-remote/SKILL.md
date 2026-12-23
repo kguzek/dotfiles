@@ -11,8 +11,11 @@ Use the `matrix-agent` MCP (`send_message`, `read_messages`,
 
 - Room: `!bIdOwB3JuBcFCDB0lqJtahgcOwz8msh2w1t9t_zZwJk`
 - Every agent with the token shares the chat. Start each message with
-  `🤖 [local <short task name> · <sessionID>]`, using the `sessionID` global in
-  Code Mode. The router matches that exact shape.
+  `🤖 [<session title>]`, the exact title of this OpenCode session:
+  `(await tools.opencode.session.read({ sessionID, limit: 1 })).session.title`.
+  Replies are matched by it. Never show a session ID. If the title says nothing
+  about the work, rename the session first (`tools.opencode.session.rename`).
+
 - Keep it short, in Polish, readable on a phone: what happened, then what you
   need. Never send secrets, and no customer or company data beyond what the
   summary needs.
@@ -38,7 +41,7 @@ Use the `matrix-agent` MCP (`send_message`, `read_messages`,
    });
    ```
 
-2. Send a tagged message and end your turn. Their reply arrives here as a prompt.
+2. Send a message as above and end your turn. Their reply arrives here as a prompt.
    Do not wait for it yourself.
 3. While remote, send your results and questions to the chat; they don't see the
    terminal. Stop when they are back.

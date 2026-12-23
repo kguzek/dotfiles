@@ -11,13 +11,18 @@ if (!unseen(all).length && !dryRun) {
 }
 const fresh = unseen(all);
 if (!fresh.length) return state ? undefined : { state: s };
-const tag = (m) => m && m.sender !== user && (m.body || "").match(/^🤖 \[local [^\]]*?(ses_[A-Za-z0-9]+)\]/)?.[1];
-const routes = fresh.map((m) => {
-  const quoted = m.reply_to && all.find((x) => x.message_id === m.reply_to);
-  // A reply goes where the quoted message points; a plain message goes to the last local session that wrote.
-  const target = m.reply_to ? tag(quoted) : tag([...all].reverse().find((x) => x.time < m.time && tag(x)));
-  return { m, target };
-});
+// Messages start with the sender's session title, which is how a reply finds its session.
+const { sessions } = await tools.opencode.session.search({ scope: "all", limit: 100 });
+const sessionOf = (m) => m && m.sender !== user
+  ? sessions.find((x) => (m.body || "").startsWith("🤖 [" + x.title + "]"))?.sessionID : null;
+const routes = [];
+for (const m of fresh) {
+  // A reply goes where the quoted message came from; a plain message goes to the last local session that wrote.
+  let target = null;
+  if (m.reply_to) target = sessionOf(all.find((x) => x.message_id === m.reply_to));
+  else for (const x of all.filter((x) => x.time < m.time).reverse()) if ((target = sessionOf(x))) break;
+  routes.push({ m, target });
+}
 if (dryRun) return { result: routes.map((r) => [r.m.body, r.target || null]) };
 for (const { m, target } of routes) {
   if (!target) continue;
