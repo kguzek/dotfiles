@@ -33,6 +33,8 @@ Use the `matrix-agent` MCP (`send_message`, `read_messages`,
        user: "@konrad:guzek.uk",
      } },
      timeout: "3 minutes",
+     // Without this the first run starts the clock a minute late and drops early replies.
+     state: { t: new Date().toISOString(), ids: [] },
    });
    ```
 
