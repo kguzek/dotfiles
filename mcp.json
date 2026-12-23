@@ -35,6 +35,12 @@
       "targets": ["claude", "codex", "opencode", "antigravity"],
       "opencode": { "oauth": false }
     },
+    "matrix-agent": {
+      "url": "https://agents-mcp.guzek.uk/mcp",
+      "auth": { "type": "bearer", "env": "MATRIX_AGENT_MCP_BEARER_TOKEN" },
+      "targets": ["claude", "codex", "opencode", "antigravity"],
+      "opencode": { "oauth": false }
+    },
     "alergeek": {
       "url": "https://mcp.alergeek.cloud/mcp",
       "targets": ["claude", "codex", "opencode", "antigravity"]

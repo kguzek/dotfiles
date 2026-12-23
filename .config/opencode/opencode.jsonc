@@ -45,6 +45,15 @@
           "Authorization": "Bearer {env:MATRIX_MCP_BEARER_TOKEN}",
         },
       },
+      "matrix-agent": {
+        "type": "remote",
+        "url": "https://agents-mcp.guzek.uk/mcp",
+        "disabled": false,
+        "oauth": false,
+        "headers": {
+          "Authorization": "Bearer {env:MATRIX_AGENT_MCP_BEARER_TOKEN}",
+        },
+      },
       "alergeek": {
         "type": "remote",
         "url": "https://mcp.alergeek.cloud/mcp",

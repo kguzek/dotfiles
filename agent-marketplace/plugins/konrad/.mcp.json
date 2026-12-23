@@ -20,6 +20,14 @@
       },
       "bearer_token_env_var": "MATRIX_MCP_BEARER_TOKEN"
     },
+    "matrix-agent": {
+      "type": "http",
+      "url": "https://agents-mcp.guzek.uk/mcp",
+      "headers": {
+        "Authorization": "Bearer ${MATRIX_AGENT_MCP_BEARER_TOKEN}"
+      },
+      "bearer_token_env_var": "MATRIX_AGENT_MCP_BEARER_TOKEN"
+    },
     "alergeek": {
       "type": "http",
       "url": "https://mcp.alergeek.cloud/mcp"
