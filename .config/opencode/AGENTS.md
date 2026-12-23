@@ -11,6 +11,19 @@ sent to the model provider. Config and env files often hold them inline
   temporary file, and compare secrets by hash.
 - If one is printed anyway, say so and offer to rotate it.
 
+## Notifying me on Matrix
+
+When the `matrix-agent` MCP is available, I want to hear from you there if I am
+not watching the chat. Subagents don't do this; they report to their parent.
+
+- You need something from me, or you finished a piece of work: schedule a prompt
+  in 10 minutes (`schedule_create`). When it arrives and I have not written in
+  the session since, send me the question or a summary of the work, following the
+  `matrix-remote` skill. If I have written, do nothing. Keep one such prompt
+  pending at most.
+- I asked you to report there, or said I am leaving: write there right away.
+- Short exchanges with nothing to decide need no message.
+
 <!-- context7 -->
 Use Context7 MCP to fetch current documentation whenever the user asks about a library, framework, SDK, API, CLI tool, or cloud service — even well-known ones like React, Next.js, Prisma, Express, Tailwind, Django, or Spring Boot. This includes API syntax, configuration, version migration, library-specific debugging, setup instructions, and CLI tool usage. Use even when you think you know the answer — your training data may not reflect recent changes. Prefer this over web search for library docs.
 
