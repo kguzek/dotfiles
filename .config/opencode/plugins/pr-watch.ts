@@ -52,7 +52,7 @@ type Snapshot = {
   queued?: boolean
   autoMerge?: boolean
 }
-type Watch = { sessionID: string; url: string; created: number; wakes: number; snapshot: Snapshot }
+type Watch = { sessionID: string; url: string; created: number; wakes: number; snapshot: Snapshot; running?: boolean }
 
 type Raw = {
   title: string
@@ -153,6 +153,14 @@ async function read(url: string, before?: Snapshot): Promise<{ snapshot: Snapsho
 }
 
 const pending = (snapshot: Snapshot) => snapshot.checks.some((check) => check.state === "pending")
+// Whether the PR moves on with nobody acting: the app's Inbox lists its session under Working only then.
+// A WAITING check needs someone to approve its deployment. GitHub lists checks only some time after a
+// push, so a commit or a watch new since the last poll counts too.
+const isRunning = (watch: Watch, now: Snapshot, raw: Raw) =>
+  raw.statusCheckRollup.some((item) => checkOf(item).state === "pending" && item.status !== "WAITING") ||
+  now.queued ||
+  now.head !== watch.snapshot.head ||
+  Date.now() - watch.created < POLL_MS
 // States in which GitHub lets the PR merge; UNSTABLE means only checks that are not required fail.
 const READY = new Set(["CLEAN", "HAS_HOOKS", "UNSTABLE"])
 
@@ -290,6 +298,7 @@ function publish(ctx: Ctx, sessionID: string) {
       label: labelOf(watch.url),
       url: watch.url,
       expiresAt: watch.created + MAX_AGE_MS,
+      running: watch.running === true,
     }))
     await ctx.session.update({
       sessionID: sessionID as never,
@@ -338,9 +347,9 @@ async function pollOne(ctx: Ctx, key: string, watch: Watch) {
   if (gone) return ctx.storage.remove(key)
   const { snapshot, raw, queue } = await read(watch.url, watch.snapshot)
   await exclusive(key, async () => {
-    // pr_unwatch may have run while this poll waited on gh.
-    if (!(await ctx.storage.get(key))) return
-    await settle(ctx, key, watch, snapshot, raw, queue)
+    // pr_unwatch or pr_watch may have run while this poll waited on gh.
+    const current = await ctx.storage.get(key)
+    if (current) await settle(ctx, key, current as Watch, snapshot, raw, queue)
   })
 }
 
@@ -374,7 +383,9 @@ async function settle(ctx: Ctx, key: string, watch: Watch, snapshot: Snapshot, r
     await ctx.storage.remove(key)
     return publish(ctx, watch.sessionID)
   }
-  await ctx.storage.set(key, { ...watch, wakes, snapshot } as never)
+  const running = isRunning(watch, snapshot, raw)
+  await ctx.storage.set(key, { ...watch, wakes, snapshot, running } as never)
+  if (running !== watch.running) await publish(ctx, watch.sessionID)
 }
 
 function start() {
@@ -410,12 +421,13 @@ export default Plugin.define({
           const { snapshot } = await read(url)
           if (snapshot.state !== "OPEN") return { content: `${url} is already ${snapshot.state}; nothing to watch.` }
           const key = keyOf(context.sessionID, url)
-          // Watching again changes nothing: the old snapshot keeps what happened since, and the
-          // limits stop a session that re-watches after every wake.
-          if (!(await ctx.storage.get(key))) {
-            await ctx.storage.set(key, { sessionID: context.sessionID, url, created: Date.now(), wakes: 0, snapshot } as never)
-            await publish(ctx, context.sessionID)
-          }
+          // Watching again changes only `running`, until the next poll: the old snapshot keeps what
+          // happened since, and the limits stop a session that re-watches after every wake.
+          await exclusive(key, async () => {
+            const watch = (await ctx.storage.get(key)) ?? { sessionID: context.sessionID, url, created: Date.now(), wakes: 0, snapshot }
+            await ctx.storage.set(key, { ...(watch as Watch), running: true } as never)
+          })
+          await publish(ctx, context.sessionID)
           return { content: `Watching ${url} (${snapshot.title}): ${summary(snapshot)}.` }
         },
       })
